@@ -1,10 +1,8 @@
 import allure
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.keys import Keys
-from seletools.actions import drag_and_drop
 from pages.base_page import BasePage
 from locators.main_page_locators import MainPageLocators
+from locators.base_locators import BaseLocators
 from data import TestData
 
 class MainPage(BasePage):
@@ -30,7 +28,7 @@ class MainPage(BasePage):
     def drag_bun_to_constructor(self):
         source = self.wait_for_element_visible(MainPageLocators.CRATOR_BUN)
         target = self.wait_for_element_visible(MainPageLocators.CONSTRUCTOR_BASKET)
-        drag_and_drop(self.driver, source, target)
+        self.drag_and_drop(source, target)
         self.wait_for_element_visible(MainPageLocators.CRATOR_BUN_COUNTER, timeout=5)
     
     @allure.step("Оформить заказ")
@@ -38,17 +36,12 @@ class MainPage(BasePage):
         self.click(MainPageLocators.PLACE_ORDER_BUTTON)
     
     def wait_for_order_modal(self, timeout=10):
-        WebDriverWait(self.driver, timeout).until(
-            EC.presence_of_element_located(MainPageLocators.ORDER_MODAL)
-        )
+        self.wait_for_element(MainPageLocators.ORDER_MODAL, timeout=timeout)
     
     def wait_for_order_number_field(self, timeout=10):
-        order_num = WebDriverWait(self.driver, timeout).until(
-            EC.presence_of_element_located(MainPageLocators.ORDER_NUM_FIELD)
-        )
-        WebDriverWait(self.driver, timeout).until(
-            lambda d: order_num.text.strip() != "9999" and order_num.text.strip().isdigit()
-        )
+        order_num = self.wait_for_element(MainPageLocators.ORDER_NUM_FIELD, timeout=timeout)
+        self.wait_for_text_not_equal(order_num, "9999", timeout=timeout)
+        self.wait_for_text_is_digit(order_num, timeout=timeout)
         return order_num
     
     def get_order_number_from_modal(self):
@@ -57,7 +50,7 @@ class MainPage(BasePage):
     
     @allure.step("Закрыть модальное окно заказа")
     def close_order_modal_by_escape(self):
-        self.driver.find_element("tag name", "body").send_keys(Keys.ESCAPE)
+        self.send_keys_to_body(Keys.ESCAPE)
         self.wait_for_element_disappear(MainPageLocators.ORDER_MODAL, timeout=5)
     
     def normalize_order_number(self, order_number):
@@ -89,4 +82,14 @@ class MainPage(BasePage):
     def get_normalized_order_number(self, order_number):
         order_number_clean = order_number.replace("#", "") if order_number.startswith("#") else order_number
         return self.normalize_order_number(order_number_clean)
+    
+    @allure.step("Перейти в раздел Конструктор")
+    def go_to_constructor(self):
+        self.click(BaseLocators.CONSTRUCTOR_BUTTON)
+        self.wait_for_url_contains("/", timeout=5)
+    
+    @allure.step("Перейти в раздел Лента заказов")
+    def go_to_order_feed(self):
+        self.click(BaseLocators.ORDER_FEED_BUTTON)
+        self.wait_for_url_contains("/feed", timeout=5)
 

@@ -3,7 +3,6 @@ import allure
 from pages.order_feed_page import OrderFeedPage
 from pages.main_page import MainPage
 from pages.profile_page import ProfilePage
-from locators.order_feed_locators import OrderFeedLocators
 
 @allure.feature("Раздел 'Лента заказов'")
 class TestOrderFeed:
@@ -56,7 +55,7 @@ class TestOrderFeed:
         order_number = main_page.create_order_and_get_number()
         
         feed_page.open_feed_page()
-        feed_page.wait_for_element_visible(OrderFeedLocators.IN_PROGRESS_SECTION, timeout=10)
+        feed_page.wait_for_in_progress_section_visible()
         assert feed_page.check_order_in_progress(order_number)
     
     @allure.title("Заказы пользователя из раздела «История заказов» отображаются на странице «Лента заказов»")

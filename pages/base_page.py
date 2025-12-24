@@ -73,7 +73,7 @@ class BasePage:
             return True
         except Exception:
             try:
-                self.driver.execute_script("arguments[0].click();", element)
+                self.click_via_script(element)
                 return True
             except Exception:
                 self.take_screenshot(f"click_failed_{str(locator)}")
@@ -121,8 +121,33 @@ class BasePage:
         return self.wait_for_elements(locator, timeout=10, min_count=0)
 
     def wait_for_login_success(self, timeout=10):
+        """Ожидание успешного логина - URL не должен содержать /login"""
         WebDriverWait(self.driver, timeout).until(
             lambda d: "/login" not in d.current_url
+        )
+    
+    def wait_for_element_visible_and_positioned(self, element, timeout=10):
+        """Ожидание видимости элемента и его позиционирования на странице"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: element.is_displayed() and element.location['x'] >= 0
+        )
+    
+    def wait_for_custom_condition(self, condition_func, timeout=10):
+        """Ожидание кастомного условия"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: condition_func()
+        )
+    
+    def wait_for_text_not_equal(self, element, not_equal_text, timeout=10):
+        """Ожидание, что текст элемента не равен указанному значению"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: element.text.strip() != not_equal_text
+        )
+    
+    def wait_for_text_is_digit(self, element, timeout=10):
+        """Ожидание, что текст элемента является числом"""
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: element.text.strip().isdigit()
         )
     
     def wait_for_element_disappear(self, locator, timeout=10):
@@ -132,3 +157,32 @@ class BasePage:
     
     def get_current_url(self):
         return self.driver.current_url
+    
+    def execute_script(self, script, *args):
+        """Выполнить JavaScript скрипт"""
+        return self.driver.execute_script(script, *args)
+    
+    def scroll_into_view(self, element, block='center', behavior='smooth'):
+        """Прокрутить элемент в видимую область"""
+        self.driver.execute_script(
+            f"arguments[0].scrollIntoView({{block: '{block}', behavior: '{behavior}'}});",
+            element
+        )
+    
+    def click_via_script(self, element):
+        """Кликнуть по элементу через JavaScript"""
+        self.driver.execute_script("arguments[0].click();", element)
+    
+    def refresh(self):
+        """Обновить страницу"""
+        self.driver.refresh()
+    
+    def send_keys_to_body(self, keys):
+        """Закрыть модальное окно нажатием на Escape"""
+        body = self.driver.find_element("tag name", "body")
+        body.send_keys(keys)
+    
+    def drag_and_drop(self, source, target):
+        """Перетащить ингредиент в корзину"""
+        from seletools.actions import drag_and_drop as seletools_drag_and_drop
+        seletools_drag_and_drop(self.driver, source, target)

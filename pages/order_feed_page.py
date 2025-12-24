@@ -1,7 +1,5 @@
 import allure
 import re
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
 from pages.base_page import BasePage
 from locators.order_feed_locators import OrderFeedLocators
 from data import TestData
@@ -11,12 +9,10 @@ class OrderFeedPage(BasePage):
     def click_first_order(self):
         orders = self.wait_for_elements(OrderFeedLocators.ORDER_ITEMS, timeout=15, min_count=1)
         first_order = orders[0]
-        self.driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'smooth'});", first_order)
-        WebDriverWait(self.driver, 1).until(
-            lambda d: first_order.is_displayed() and first_order.location['x'] >= 0
-        )
+        self.scroll_into_view(first_order)
+        self.wait_for_element_visible_and_positioned(first_order, timeout=5)
         link = first_order.find_element(*OrderFeedLocators.ORDER_LINK)
-        self.driver.execute_script("arguments[0].click();", link)
+        self.click_via_script(link)
     
     def is_order_modal_opened(self):
         return self.is_element_present(OrderFeedLocators.ORDER_MODAL, timeout=10)
@@ -34,12 +30,18 @@ class OrderFeedPage(BasePage):
     def is_in_progress_section_visible(self):
         return self.is_element_visible(OrderFeedLocators.IN_PROGRESS_SECTION, timeout=10)
     
+    @allure.step("Ожидать появления раздела 'В работе'")
+    def wait_for_in_progress_section_visible(self, timeout=10):
+        self.wait_for_element_visible(OrderFeedLocators.IN_PROGRESS_SECTION, timeout=timeout)
+    
     def wait_for_order_in_progress(self, order_number, timeout=10):
         self.wait_for_element_visible(OrderFeedLocators.IN_PROGRESS_SECTION, timeout=timeout)
-        WebDriverWait(self.driver, timeout).until(
-            lambda d: self.check_order_in_progress(order_number)
+        self.wait_for_custom_condition(
+            lambda: self.check_order_in_progress(order_number),
+            timeout=timeout
         )
     
+    @allure.step("Проверить, что заказ находится в разделе 'В работе'")
     def is_order_in_progress(self, order_number):
         self.wait_for_element_visible(OrderFeedLocators.IN_PROGRESS_SECTION, timeout=5)
         elements = self.wait_for_elements(OrderFeedLocators.IN_PROGRESS_NUMBERS, timeout=5, min_count=0)
@@ -52,6 +54,7 @@ class OrderFeedPage(BasePage):
                    normalized_7 in orders)
         return order_number in orders or order_number_clean in orders
 
+    @allure.step("Получить номера заказов из ленты")
     def get_order_numbers_from_feed(self, limit=20):
         feed_orders = self.wait_for_elements(OrderFeedLocators.ORDER_ITEMS, timeout=10, min_count=1)
         order_numbers = []
@@ -61,6 +64,7 @@ class OrderFeedPage(BasePage):
             order_numbers.append(order_num_clean)
         return order_numbers
     
+    @allure.step("Проверить, что заказ находится в ленте заказов")
     def is_order_in_feed(self, order_number, limit=20):
         normalized_number = order_number.zfill(7) if order_number.isdigit() else order_number
         order_numbers = self.get_order_numbers_from_feed(limit)
@@ -82,6 +86,6 @@ class OrderFeedPage(BasePage):
         for _ in range(max_attempts):
             if self.is_order_in_feed(order_number):
                 return True
-            self.driver.refresh()
+            self.refresh()
             self.wait_page_loaded()
         return False
